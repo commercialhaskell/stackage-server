@@ -45,6 +45,7 @@ getHaddockR snapName rest
                 req <- parseRequest =<< unpack <$> makeURL snapName rest
                 man <- getHttpManager <$> getYesod
                 (_, res) <- runReaderT (acquireResponse req >>= allocateAcquire) man
+                unless (statusIsSuccessful $ responseStatus res) notFound
                 if plain
                     then respondSource contentType $ responseBody res .| mapC (Chunk . toBuilder)
                     else do
