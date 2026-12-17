@@ -41,7 +41,7 @@ getHaddockR snapName rest
                             mstyle <- lookupGetParam "style"
                             return ("text/html; charset=utf-8", mstyle /= Just "stackage")
                         DocJson ->
-                            return ("application/jsontml; charset=utf-8", True)
+                            return ("application/json; charset=utf-8", True)
                 req <- parseRequest =<< unpack <$> makeURL snapName rest
                 man <- getHttpManager <$> getYesod
                 (_, res) <- runReaderT (acquireResponse req >>= allocateAcquire) man
