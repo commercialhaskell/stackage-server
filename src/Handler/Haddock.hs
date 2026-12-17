@@ -22,6 +22,10 @@ shouldRedirect = False
 
 data DocType = DocHtml | DocJson
 
+-- | A snapshot's documentation never changes.
+cacheForever :: MonadHandler m => m ()
+cacheForever = replaceOrAddHeader "Cache-Control" "public, max-age=31536000, immutable"
+
 getHaddockR :: SnapName -> [Text] -> Handler TypedContent
 getHaddockR snapName rest
     | shouldRedirect = do
@@ -30,10 +34,9 @@ getHaddockR snapName rest
             Just route -> redirect route
             Nothing -> redirect =<< makeURL snapName rest
     | Just docType <- mdocType = do
-        cacheSeconds $ 60 * 60 * 24 * 7
         result <- redirectWithVersion snapName rest
         case result of
-            Just route -> redirect route
+            Just route -> cacheForever >> redirectWith status301 route
             Nothing -> do
                 (contentType, plain) <-
                     case docType of
@@ -46,6 +49,7 @@ getHaddockR snapName rest
                 man <- getHttpManager <$> getYesod
                 (_, res) <- runReaderT (acquireResponse req >>= allocateAcquire) man
                 unless (statusIsSuccessful $ responseStatus res) notFound
+                cacheForever
                 if plain
                     then respondSource contentType $ responseBody res .| mapC (Chunk . toBuilder)
                     else do
@@ -56,7 +60,10 @@ getHaddockR snapName rest
                                 peekC >>= maybe (return ()) (const $ yield $ encodeUtf8 extra)
                                 mapC id) .|
                             mapC (Chunk . toBuilder)
-    | otherwise = redirect =<< makeURL snapName rest
+    | otherwise = do
+        -- Short, so that moving the bucket takes effect.
+        cacheSeconds $ 60 * 60 * 24
+        redirectWith status301 =<< makeURL snapName rest
   where
     mdocType =
         case T.takeEnd 5 <$> headMay (reverse rest) of
