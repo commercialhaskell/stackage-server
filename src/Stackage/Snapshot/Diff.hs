@@ -9,6 +9,7 @@ module Stackage.Snapshot.Diff
   , SnapshotDiff()
   , toDiffList
   , toVersionedDiffList
+  , toGroupedVersionedDiffList
   , VersionChange(..)
   , WithSnapshotNames(..)
   ) where
@@ -52,6 +53,17 @@ versionedDiffList = map withPrefixedVersion
 
 toVersionedDiffList :: SnapshotDiff -> [(PackageNameP, VersionChange, Maybe (Text, Text, Text))]
 toVersionedDiffList = versionedDiffList . toDiffList
+
+toGroupedVersionedDiffList ::
+       SnapshotDiff -> [(Text, [(PackageNameP, VersionChange, Maybe (Text, Text, Text))])]
+toGroupedVersionedDiffList diff =
+    filter (not . null . snd)
+        [ ("Removed", [row | row@(_, VersionChange (This _), _) <- rows])
+        , ("Added", [row | row@(_, VersionChange (That _), _) <- rows])
+        , ("Changed", [row | row@(_, VersionChange (These _ _), _) <- rows])
+        ]
+  where
+    rows = toVersionedDiffList diff
 
 -- | Versions of a package as it occurs in the listings provided to `snapshotDiff`.
 --

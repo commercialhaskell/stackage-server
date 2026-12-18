@@ -12,36 +12,40 @@ $maybe prevprev <- mprevprevSnapName
         <tr>
           <th><a href=@{SnapshotR name1 StackageHomeR}>#{name1}
           <th><a href=@{SnapshotR name2 StackageHomeR}>#{name2}
-      <tbody>
-        $forall (pkgname, VersionChange verChange, versionDiff) <- toVersionedDiffList snapDiff
+      $forall (groupTitle, groupDiff) <- toGroupedVersionedDiffList snapDiff
+        <tbody>
           <tr>
-            $case verChange
-              $of This oldVersion
-                <td> #{pkgname}
-                <td>
-                  <a href=@{packageUrl name1 pkgname oldVersion}#changes>
-                    <span .version-removed>#{oldVersion}
-              $of That newVersion
-                <td> #{pkgname}
-                <td>
-                  <a href=@{packageUrl name2 pkgname newVersion}#changes>
-                    <span .version-added>#{newVersion}
-              $of These oldVersion newVersion
-                $maybe (common, old, new) <- versionDiff
-                  <td> #{pkgname}
-                  <td>
-                    <a href=@{packageUrl name1 pkgname oldVersion}#changes>
-                      #{common}#
-                      <span .version-removed>#{old}
-                    &rarr;
-                    <a href=@{packageUrl name2 pkgname newVersion}#changes>
-                      #{common}#
-                      <span .version-added>#{new}
-                $nothing
+            <th colspan="2">
+              <h3>#{groupTitle}
+          $forall (pkgname, VersionChange verChange, versionDiff) <- groupDiff
+            <tr>
+              $case verChange
+                $of This oldVersion
                   <td> #{pkgname}
                   <td>
                     <a href=@{packageUrl name1 pkgname oldVersion}#changes>
                       <span .version-removed>#{oldVersion}
-                    &rarr;
+                $of That newVersion
+                  <td> #{pkgname}
+                  <td>
                     <a href=@{packageUrl name2 pkgname newVersion}#changes>
                       <span .version-added>#{newVersion}
+                $of These oldVersion newVersion
+                  $maybe (common, old, new) <- versionDiff
+                    <td> #{pkgname}
+                    <td>
+                      <a href=@{packageUrl name1 pkgname oldVersion}#changes>
+                        #{common}#
+                        <span .version-removed>#{old}
+                      &rarr;
+                      <a href=@{packageUrl name2 pkgname newVersion}#changes>
+                        #{common}#
+                        <span .version-added>#{new}
+                  $nothing
+                    <td> #{pkgname}
+                    <td>
+                      <a href=@{packageUrl name1 pkgname oldVersion}#changes>
+                        <span .version-removed>#{oldVersion}
+                      &rarr;
+                      <a href=@{packageUrl name2 pkgname newVersion}#changes>
+                        <span .version-added>#{newVersion}
